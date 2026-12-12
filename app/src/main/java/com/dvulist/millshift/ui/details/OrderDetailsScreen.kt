@@ -97,11 +97,11 @@ fun OrderDetailsScreen(
                     Text("Параметры качества", style = MaterialTheme.typography.titleLarge)
                     Surface(shape = RoundedCornerShape(20.dp)) {
                         Column(Modifier.padding(horizontal = 18.dp)) {
-                            Parameter("Масса 1 м²", "${spec.minWeight}–${spec.maxWeight} г")
+                            Parameter("Масса 1 м²", spec.weightRange)
                             HorizontalDivider()
-                            Parameter("Толщина", "${spec.minThickness}–${spec.maxThickness} мкм")
+                            Parameter("Толщина", spec.thicknessRange)
                             HorizontalDivider()
-                            Parameter("Влажность", "${spec.minMoisture.display()}–${spec.maxMoisture.display()} %")
+                            Parameter("Влажность", spec.moistureRange)
                         }
                     }
                     Button(
@@ -123,12 +123,13 @@ fun OrderDetailsScreen(
                     val passed = batch.issues.isEmpty()
                     Surface(shape = RoundedCornerShape(16.dp)) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("№ ${order.batches.size - index}  ·  $time  ·  ${(input.quantityKg / 1000.0).display()} т",
-                                style = MaterialTheme.typography.titleMedium)
-                            Text(if (passed) "Принята" else "На проверке · " + batch.issues.joinToString { it.label() },
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Партия № ${order.batches.size - index}", style = MaterialTheme.typography.titleMedium)
+                                Text(time, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(if (passed) "Принята" else "На проверке — " + batch.issues.joinToString { it.label() },
                                 color = if (passed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
-                            Text("${input.weight.display()} г/м² · ${input.thickness.display()} мкм · ${input.moisture.display()} %",
-                                style = MaterialTheme.typography.bodyMedium)
+                            BatchMeasurements(input, spec, batch.issues)
                         }
                     }
                 }

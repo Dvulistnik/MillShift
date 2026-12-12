@@ -16,7 +16,6 @@ import android.util.Log
 import com.dvulist.millshift.contract.BatchRequest
 import com.dvulist.millshift.contract.QualityIssue
 import com.dvulist.millshift.contract.SpecificationDto
-import com.dvulist.millshift.ui.orders.display
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -63,18 +62,18 @@ internal fun BatchPreviewSheet(
         ) {
             val result = issues
             Text(if (result == null) "Новая партия" else "Результат проверки", style = MaterialTheme.typography.headlineSmall)
-            Text("Заказ № ${order.orderId} · ${order.basisWeight} г/м²", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Заказ № ${order.orderId}, ${order.basisWeight} г/м²", color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (result == null) {
                 Measurement("Объём выпуска", "т", quantity, { quantity = it }, enabled = !busy)
-                Measurement("Масса 1 м²", "г", weight, { weight = it }, "${spec.minWeight}–${spec.maxWeight} г", enabled = !busy)
+                Measurement("Масса 1 м²", "г", weight, { weight = it }, spec.weightRange, enabled = !busy)
                 Measurement("Толщина", "мкм", thickness, { thickness = it },
-                    "${spec.minThickness}–${spec.maxThickness} мкм", enabled = !busy)
+                    spec.thicknessRange, enabled = !busy)
                 Measurement("Влажность", "%", moisture, { moisture = it },
-                    "${spec.minMoisture.display()}–${spec.maxMoisture.display()} %", max = 100, enabled = !busy)
+                    spec.moistureRange, max = 100, enabled = !busy)
             } else if (request != null) {
                 val passed = result.isEmpty()
                 val colors = MaterialTheme.colorScheme
-                Text("$quantity т · $weight г/м² · $thickness мкм · $moisture %")
+                BatchMeasurements(request, spec, result)
                 Surface(
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
                     color = if (passed) colors.primaryContainer else colors.secondaryContainer,
