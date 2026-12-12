@@ -12,6 +12,29 @@ import java.util.concurrent.TimeUnit
 class JavaScriptSandboxTest {
 
     @Test
+    fun sandboxShouldExecuteTranspiledAbap() = withSandbox { sandbox ->
+        val context = InstrumentationRegistry
+            .getInstrumentation()
+            .targetContext
+
+        val bundle = context.assets
+            .open("millshift.js")
+            .bufferedReader()
+            .use { it.readText() }
+
+        sandbox.createIsolate().use { isolate ->
+            isolate.evaluateJavaScriptAsync(bundle)
+                .get(10, TimeUnit.SECONDS)
+
+            val result = isolate.evaluateJavaScriptAsync(
+                "calculateRemaining(120, 94)"
+            ).get(5, TimeUnit.SECONDS)
+
+            result shouldBe "26"
+        }
+    }
+
+    @Test
     fun sandboxShouldExecuteJavaScript() = withSandbox { sandbox ->
         sandbox.createIsolate().use { isolate ->
             val result = isolate.evaluateJavaScriptAsync(
