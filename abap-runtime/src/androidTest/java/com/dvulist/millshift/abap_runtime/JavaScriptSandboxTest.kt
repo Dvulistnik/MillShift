@@ -1,0 +1,59 @@
+package com.dvulist.millshift.abap_runtime
+
+import androidx.javascriptengine.JavaScriptSandbox
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import io.kotest.matchers.shouldBe
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.concurrent.TimeUnit
+
+@RunWith(AndroidJUnit4::class)
+class JavaScriptSandboxTest {
+
+    @Test
+    fun sandboxShouldExecuteJavaScript() = withSandbox { sandbox ->
+        sandbox.createIsolate().use { isolate ->
+            val result = isolate.evaluateJavaScriptAsync(
+                "String(120 - 94)"
+            ).get(5, TimeUnit.SECONDS)
+
+            result shouldBe "26"
+        }
+    }
+
+    @Test
+    fun sandboxShouldResolvePromise() = withSandbox { sandbox ->
+        sandbox.isFeatureSupported(
+            JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN
+        ) shouldBe true
+
+        sandbox.createIsolate().use { isolate ->
+            val script = """
+            (async () => {
+                const planned = 120;
+                const produced = await Promise.resolve(94);
+
+                return String(planned - produced);
+            })()
+        """.trimIndent()
+
+            val result = isolate.evaluateJavaScriptAsync(script)
+                .get(5, TimeUnit.SECONDS)
+
+            result shouldBe "26"
+        }
+    }
+
+    private fun withSandbox(block: (JavaScriptSandbox) -> Unit) {
+        val context = InstrumentationRegistry
+            .getInstrumentation()
+            .targetContext
+
+        JavaScriptSandbox.isSupported() shouldBe true
+
+        JavaScriptSandbox.createConnectedInstanceAsync(context)
+            .get(10, TimeUnit.SECONDS)
+            .use(block)
+    }
+}
