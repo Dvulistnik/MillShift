@@ -28,4 +28,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
 
     implementation(libs.androidx.javascriptengine)
+
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.kotest.assertions.core)
 }
