@@ -12,7 +12,7 @@ kotlin {
     }
 }
 dependencies {
-    implementation(projects.contract)
+    api(projects.contract)
 
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.cio)
