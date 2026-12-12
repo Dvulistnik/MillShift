@@ -15,5 +15,8 @@
   },
   "dependencies": {
     "@abaplint/runtime": "^2.15.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
 }
