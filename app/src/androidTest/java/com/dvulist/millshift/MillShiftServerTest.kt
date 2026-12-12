@@ -3,6 +3,7 @@ package com.dvulist.millshift
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dvulist.millshift.abap_runtime.AndroidAbapRuntime
+import com.dvulist.millshift.client.KtorProductionApi
 import com.dvulist.millshift.server.MillShiftServer
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +57,33 @@ class MillShiftServerTest {
                 order.getInt("produced") shouldBe 94
             } finally {
                 connection.disconnect()
+            }
+        } finally {
+            server.stop()
+        }
+
+        Unit
+    }
+
+    @Test
+    fun clientShouldRetrieveProductionOrders() = runBlocking(Dispatchers.IO) {
+        val server = MillShiftServer(runtime)
+
+        try {
+            val port = server.start()
+
+            KtorProductionApi(port).use { api ->
+                val orders = api.getOrders()
+
+                orders.size shouldBe 3
+
+                val order = orders.first()
+
+                order.orderId shouldBe "100045"
+                order.productName shouldBe "Офсетная бумага"
+                order.basisWeight shouldBe 80
+                order.planned shouldBe 120
+                order.produced shouldBe 94
             }
         } finally {
             server.stop()
