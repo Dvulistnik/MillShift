@@ -9,3 +9,20 @@ globalThis.calculateRemaining = async (planned, produced) => {
 
     return String(result.get());
 };
+
+
+globalThis.getOrders = async () => {
+    const orders = await zcl_production_order.get_orders();
+
+    return JSON.stringify(orders.array().map(row => {
+        const order = row.get();
+
+        return {
+            orderId: order.order_id.get(),
+            productName: order.product_name.get(),
+            basisWeight: order.basis_weight.get(),
+            planned: order.planned.get(),
+            produced: order.produced.get()
+        };
+    }));
+};

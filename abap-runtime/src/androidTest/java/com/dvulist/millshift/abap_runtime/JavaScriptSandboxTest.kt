@@ -4,6 +4,7 @@ import androidx.javascriptengine.JavaScriptSandbox
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.kotest.matchers.shouldBe
+import org.json.JSONArray
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.TimeUnit
@@ -65,6 +66,34 @@ class JavaScriptSandboxTest {
                 .get(5, TimeUnit.SECONDS)
 
             result shouldBe "26"
+        }
+    }
+
+    @Test
+    fun sandboxShouldReturnProductionOrders() = withSandbox { sandbox ->
+        val context = InstrumentationRegistry
+            .getInstrumentation()
+            .targetContext
+
+        val bundle = context.assets
+            .open("millshift.js")
+            .bufferedReader()
+            .use { it.readText() }
+
+        sandbox.createIsolate().use { isolate ->
+            isolate.evaluateJavaScriptAsync(bundle)
+                .get(10, TimeUnit.SECONDS)
+
+            val result = isolate.evaluateJavaScriptAsync(
+                "getOrders()"
+            ).get(5, TimeUnit.SECONDS)
+
+            val orders = JSONArray(result)
+
+            orders.length() shouldBe 3
+            orders.getJSONObject(0).getString("orderId") shouldBe "100045"
+            orders.getJSONObject(0).getString("productName") shouldBe "Офсетная бумага"
+            orders.getJSONObject(0).getInt("planned") shouldBe 120
         }
     }
 
