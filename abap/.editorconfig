@@ -1,0 +1,13 @@
+root = true
+
+[*]
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 2
+
+[*.abap]
+charset = utf-8
+
+[*.xml]
+charset = utf-8-bom
