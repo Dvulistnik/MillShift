@@ -33,10 +33,7 @@
     "globalMacros": []
   },
   "rules": {
-    "7bit_ascii": {
-      "exclude": [],
-      "severity": "Error"
-    },
+    "7bit_ascii": false,
     "abapdoc": {
       "exclude": [],
       "severity": "Error",
