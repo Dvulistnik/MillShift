@@ -1,5 +1,9 @@
 # MillShift
 
+[![Скачать APK версии 1.0.0](https://img.shields.io/badge/Скачать_APK-v1.0.0-104B40?style=for-the-badge&logo=android&logoColor=A8EDC7)](https://github.com/Dvulistnik/MillShift/releases/download/v1.0.0/MillShift-1.0.0.apk)
+
+Android 10 и выше · [Описание релиза](https://github.com/Dvulistnik/MillShift/releases/tag/v1.0.0)
+
 MillShift — учебное Android-приложение для учёта выпуска офсетной бумаги.
 Оператор выбирает производственный заказ, вводит объём партии и результаты
 измерений. В выполнение плана попадают только партии, прошедшие проверку качества.
