@@ -3,14 +3,17 @@ import { test } from "node:test";
 import "../build/millshift.js";
 
 async function validate(grade, weight, thickness, moisture) {
-  const issues = await globalThis.abap.Classes.ZCL_PRODUCTION_ORDER.validate_batch({
-    iv_basis_weight: grade,
-    iv_weight: weight,
-    iv_thickness: thickness,
-    iv_moisture: moisture
-  });
-  return issues.array().map(issue => issue.get());
+  return JSON.parse(await globalThis.validateBatch(grade, weight, thickness, moisture));
 }
+
+test("publishes ABAP limits alongside each order", async () => {
+  const orders = JSON.parse(await globalThis.getOrders());
+  assert.equal(orders.length, 3);
+  assert.deepEqual(orders.find(order => order.basisWeight === 80).specification, {
+    minWeight: 77, maxWeight: 83, minThickness: 102, maxThickness: 110,
+    minMoisture: 4.5, maxMoisture: 7
+  });
+});
 
 for (const [grade, minWeight, maxWeight, minThickness, maxThickness] of [
   [65, 63, 67, 81, 89],
