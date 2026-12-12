@@ -8,7 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dvulist.millshift.di.LocalProductionApi
-import com.dvulist.millshift.ui.orders.OrdersScreen
+import com.dvulist.millshift.navigation.MillShiftNavDisplay
 import com.dvulist.millshift.ui.orders.OrdersViewModel
 import com.dvulist.millshift.ui.theme.MillShiftTheme
 
@@ -20,7 +20,7 @@ class MainActivity : ComponentActivity() {
             MillShiftTheme {
                 val model = viewModel { OrdersViewModel(LocalProductionApi(applicationContext)) }
                 val state by model.state.collectAsStateWithLifecycle()
-                OrdersScreen(state, model::load)
+                MillShiftNavDisplay(state, model::load)
             }
         }
     }

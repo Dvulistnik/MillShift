@@ -34,7 +34,7 @@ private enum class Filter(val title: String) {
 }
 
 @Composable
-fun OrdersScreen(state: OrdersState, retry: () -> Unit) {
+fun OrdersScreen(state: OrdersState, retry: () -> Unit, openOrder: (String) -> Unit) {
     Scaffold { padding ->
         Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             when (state) {
@@ -48,14 +48,14 @@ fun OrdersScreen(state: OrdersState, retry: () -> Unit) {
                     Text("Проверьте, обновлён ли Android System WebView.")
                     Button(onClick = retry) { Text("Повторить") }
                 }
-                is OrdersState.Ready -> OrderList(state.orders)
+                is OrdersState.Ready -> OrderList(state.orders, openOrder)
             }
         }
     }
 }
 
 @Composable
-private fun OrderList(orders: List<ProductionOrderDto>) {
+private fun OrderList(orders: List<ProductionOrderDto>, openOrder: (String) -> Unit) {
     var filter by rememberSaveable { mutableStateOf(Filter.All) }
     val visible = orders.filter {
         when (filter) {
@@ -110,7 +110,7 @@ private fun OrderList(orders: List<ProductionOrderDto>) {
         }
         if (visible.isEmpty()) item { Text("Нет заказов для этого фильтра") }
         items(visible, key = { it.orderId }) { order ->
-            OrderCard(order)
+            OrderCard(order) { openOrder(order.orderId) }
         }
     }
 }
@@ -158,13 +158,14 @@ internal fun OrderStatus(completed: Boolean) {
 }
 
 @Composable
-private fun OrderCard(order: ProductionOrderDto) {
-    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
+private fun OrderCard(order: ProductionOrderDto, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("№ ${order.orderId}", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelLarge)
                 OrderStatus(order.produced >= order.planned)
+                Text("›", Modifier.padding(start = 12.dp), fontSize = 24.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(6.dp))
             Text("${order.productName} · ${order.basisWeight} г/м²", style = MaterialTheme.typography.titleMedium)
@@ -205,6 +206,6 @@ private fun OrdersPreview() {
         OrdersScreen(OrdersState.Ready(listOf(
             ProductionOrderDto("100045", "Офсетная бумага", 80, 120, 94),
             ProductionOrderDto("100046", "Офсетная бумага", 65, 85, 85)
-        )), {})
+        )), {}) {}
     }
 }
