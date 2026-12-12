@@ -4,6 +4,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dvulist.millshift.abap_runtime.AndroidAbapRuntime
 import com.dvulist.millshift.client.KtorProductionApi
+import com.dvulist.millshift.contract.BatchRequest
+import com.dvulist.millshift.contract.QualityIssue
+import com.dvulist.millshift.di.LocalProductionApi
 import com.dvulist.millshift.server.MillShiftServer
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +20,23 @@ import java.net.URL
 
 @RunWith(AndroidJUnit4::class)
 class MillShiftServerTest {
+    @Test
+    fun batchRegistrationUsesAbapAndSurvivesServerRestart() {
+        runBlocking(Dispatchers.IO) {
+            val api = LocalProductionApi(InstrumentationRegistry.getInstrumentation().targetContext)
+            val order = api.getOrders().first { it.orderId == "100045" }
+            order.specification?.minMoisture shouldBe 4.5
+            val wet = BatchRequest("wet", order.orderId, 10_000, 81.0, 105.0, 7.8)
+            api.validateBatch(wet) shouldBe listOf(QualityIssue.MOISTURE)
+            api.registerBatch(wet).produced shouldBe 94.0
+            val dry = wet.copy(requestId = "dry", moisture = 6.0)
+            api.registerBatch(dry).produced shouldBe 104.0
+            val updated = api.getOrders().first { it.orderId == order.orderId }
+            updated.batches.size shouldBe 2
+            updated.produced shouldBe 104.0
+        }
+    }
+
     @Test
     fun serverShouldHandleRepeatedStartAndStop() = runBlocking(Dispatchers.IO) {
         repeat(3) {
@@ -72,7 +92,7 @@ class MillShiftServerTest {
         try {
             val port = server.start()
 
-            KtorProductionApi(port).use { api ->
+            KtorProductionApi(port, server.sessionToken).use { api ->
                 val orders = api.getOrders()
 
                 orders.size shouldBe 3
@@ -83,7 +103,7 @@ class MillShiftServerTest {
                 order.productName shouldBe "Офсетная бумага"
                 order.basisWeight shouldBe 80
                 order.planned shouldBe 120
-                order.produced shouldBe 94
+                order.produced shouldBe 94.0
             }
         } finally {
             server.stop()

@@ -20,7 +20,7 @@ class MainActivity : ComponentActivity() {
             MillShiftTheme {
                 val model = viewModel { OrdersViewModel(LocalProductionApi(applicationContext)) }
                 val state by model.state.collectAsStateWithLifecycle()
-                MillShiftNavDisplay(state, model::load)
+                MillShiftNavDisplay(state, model::load, model::validate, model::register)
             }
         }
     }

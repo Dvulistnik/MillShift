@@ -28,7 +28,7 @@ class AndroidAbapRuntimeTest {
         order.productName shouldBe "Офсетная бумага"
         order.basisWeight shouldBe 80
         order.planned shouldBe 120
-        order.produced shouldBe 94
+        order.produced shouldBe 94.0
 
         Unit
     }

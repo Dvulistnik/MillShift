@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dvulist.millshift.client.ProductionApi
 import com.dvulist.millshift.contract.ProductionOrderDto
+import com.dvulist.millshift.contract.BatchRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +22,16 @@ class OrdersViewModel(private val api: ProductionApi) : ViewModel() {
     val state = _state.asStateFlow()
 
     init { load() }
+
+    suspend fun validate(batch: BatchRequest) = api.validateBatch(batch)
+
+    suspend fun register(batch: BatchRequest) {
+        val updated = api.registerBatch(batch)
+        val state = _state.value as? OrdersState.Ready ?: return
+        _state.value = OrdersState.Ready(state.orders.map {
+            if (it.orderId == updated.orderId) updated else it
+        })
+    }
 
     fun load() {
         _state.value = OrdersState.Loading

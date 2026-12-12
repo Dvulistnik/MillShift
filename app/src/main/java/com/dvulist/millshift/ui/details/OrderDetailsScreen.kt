@@ -21,26 +21,34 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dvulist.millshift.contract.ProductionOrderDto
+import com.dvulist.millshift.contract.BatchRequest
+import com.dvulist.millshift.contract.QualityIssue
+import com.dvulist.millshift.ui.orders.display
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import com.dvulist.millshift.ui.orders.OrderStatus
 import com.dvulist.millshift.ui.orders.Progress
 import com.dvulist.millshift.ui.orders.percent
 
-internal data class Specification(val weight: IntRange, val thickness: IntRange)
-
-// Demo specifications for the three paper grades in the ABAP order list.
-internal fun specification(weight: Int): Specification? = when (weight) {
-    65 -> Specification(63..67, 81..89)
-    80 -> Specification(77..83, 102..110)
-    120 -> Specification(115..125, 156..168)
-    else -> null
+internal fun QualityIssue.label() = when (this) {
+    QualityIssue.WEIGHT -> "масса 1 м²"
+    QualityIssue.THICKNESS -> "толщина"
+    QualityIssue.MOISTURE -> "влажность"
+    QualityIssue.UNKNOWN_GRADE -> "нет нормативов"
 }
 
 @Composable
-fun OrderDetailsScreen(order: ProductionOrderDto, onBack: () -> Unit) {
-    val spec = specification(order.basisWeight)
+fun OrderDetailsScreen(
+    order: ProductionOrderDto,
+    onBack: () -> Unit,
+    validate: suspend (BatchRequest) -> List<QualityIssue>,
+    register: suspend (BatchRequest) -> Unit
+) {
+    val spec = order.specification
     var preview by rememberSaveable(order.orderId) { mutableStateOf(false) }
     if (preview && spec != null) {
-        BatchPreviewSheet(order, spec) { preview = false }
+        BatchPreviewSheet(order, spec, validate, register) { preview = false }
     }
     val color = MaterialTheme.colorScheme.onBackground
     Scaffold { padding ->
@@ -78,9 +86,10 @@ fun OrderDetailsScreen(order: ProductionOrderDto, onBack: () -> Unit) {
                             fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         Progress(order.produced, order.planned)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Metric("План", order.planned)
-                            Metric("Факт", order.produced)
-                            Metric("Остаток", (order.planned - order.produced).coerceAtLeast(0))
+                            Metric("План", order.planned.toString())
+                            Metric("Факт", order.produced.display())
+                            val remaining = order.planned.toBigDecimal() - order.produced.toBigDecimal()
+                            Metric("Остаток", remaining.toDouble().coerceAtLeast(0.0).display())
                         }
                     }
                 }
@@ -88,17 +97,40 @@ fun OrderDetailsScreen(order: ProductionOrderDto, onBack: () -> Unit) {
                     Text("Параметры качества", style = MaterialTheme.typography.titleLarge)
                     Surface(shape = RoundedCornerShape(20.dp)) {
                         Column(Modifier.padding(horizontal = 18.dp)) {
-                            Parameter("Масса 1 м²", "${spec.weight.first}–${spec.weight.last} г")
+                            Parameter("Масса 1 м²", "${spec.minWeight}–${spec.maxWeight} г")
                             HorizontalDivider()
-                            Parameter("Толщина", "${spec.thickness.first}–${spec.thickness.last} мкм")
+                            Parameter("Толщина", "${spec.minThickness}–${spec.maxThickness} мкм")
                             HorizontalDivider()
-                            Parameter("Влажность", "4,5–7,0 %")
+                            Parameter("Влажность", "${spec.minMoisture.display()}–${spec.maxMoisture.display()} %")
                         }
                     }
                     Button(
                         onClick = { preview = true },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                    ) { Text("Проверить партию") }
+                    ) { Text("Новая партия") }
+                } else {
+                    Text("Для этой бумаги нет нормативов. Регистрация недоступна.")
+                }
+                Text("Партии за сеанс", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    if (order.batches.isEmpty()) "Новых партий пока нет. При перезапуске демо данные сбрасываются."
+                    else "В план входят только принятые партии. При перезапуске демо данные сбрасываются.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                order.batches.asReversed().forEachIndexed { index, batch ->
+                    val input = batch.request
+                    val time = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(batch.registeredAt))
+                    val passed = batch.issues.isEmpty()
+                    Surface(shape = RoundedCornerShape(16.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("№ ${order.batches.size - index}  ·  $time  ·  ${(input.quantityKg / 1000.0).display()} т",
+                                style = MaterialTheme.typography.titleMedium)
+                            Text(if (passed) "Принята" else "На проверке · " + batch.issues.joinToString { it.label() },
+                                color = if (passed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                            Text("${input.weight.display()} г/м² · ${input.thickness.display()} мкм · ${input.moisture.display()} %",
+                                style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
                 }
             }
         }
@@ -106,7 +138,7 @@ fun OrderDetailsScreen(order: ProductionOrderDto, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Metric(label: String, value: Int) {
+private fun Metric(label: String, value: String) {
     Column {
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         Text("$value т", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)

@@ -3,6 +3,8 @@ package com.dvulist.millshift.abap_runtime
 import android.content.Context
 import androidx.javascriptengine.JavaScriptSandbox
 import com.dvulist.millshift.contract.ProductionOrderDto
+import com.dvulist.millshift.contract.BatchRequest
+import com.dvulist.millshift.contract.QualityIssue
 import com.dvulist.millshift.server.AbapRuntime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -26,6 +28,11 @@ class AndroidAbapRuntime(context: Context) : AbapRuntime {
     override suspend fun getOrders(): List<ProductionOrderDto> {
         val result = evaluate("getOrders()")
         return Json.decodeFromString<List<ProductionOrderDto>>(result)
+    }
+
+    override suspend fun validateBatch(grade: Int, batch: BatchRequest): List<QualityIssue> {
+        val result = evaluate("validateBatch($grade, ${batch.weight}, ${batch.thickness}, ${batch.moisture})")
+        return Json.decodeFromString<List<QualityIssue>>(result)
     }
 
     override suspend fun calculateRemaining(

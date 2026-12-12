@@ -132,7 +132,7 @@ private fun OrderList(
 @Composable
 private fun ShiftSummary(orders: List<ProductionOrderDto>) {
     val total = orders.sumOf { it.planned }
-    val produced = orders.sumOf { it.produced }
+    val produced = orders.sumOf { it.produced.toBigDecimal() }.toDouble()
     val done = orders.count { it.produced >= it.planned }
     Surface(shape = RoundedCornerShape(24.dp), color = Pine, contentColor = Color.White) {
         Box(Modifier.fillMaxWidth()) {
@@ -150,7 +150,7 @@ private fun ShiftSummary(orders: List<ProductionOrderDto>) {
                 Progress(produced, total, Mint, Color.White.copy(alpha = .18f))
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("$produced из $total т", fontWeight = FontWeight.Medium)
+                    Text("${produced.display()} из $total т", fontWeight = FontWeight.Medium)
                     Text("Готово $done из ${orders.size}", color = OnPine)
                 }
             }
@@ -185,7 +185,7 @@ private fun OrderCard(order: ProductionOrderDto, onClick: () -> Unit) {
             Text("${order.productName} · ${order.basisWeight} г/м²", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("${order.produced} из ${order.planned} т", style = MaterialTheme.typography.bodyMedium)
+                Text("${order.produced.display()} из ${order.planned} т", style = MaterialTheme.typography.bodyMedium)
                 Text(percent(order.produced, order.planned), style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary)
             }
@@ -195,14 +195,16 @@ private fun OrderCard(order: ProductionOrderDto, onClick: () -> Unit) {
     }
 }
 
-internal fun percent(actual: Int, plan: Int): String {
+internal fun Double.display() = toBigDecimal().stripTrailingZeros().toPlainString().replace('.', ',')
+
+internal fun percent(actual: Double, plan: Int): String {
     if (plan <= 0) return "—"
     return String.format(Locale.forLanguageTag("ru"), "%.1f", 100.0 * actual / plan).removeSuffix(",0") + " %"
 }
 
 @Composable
 internal fun Progress(
-    actual: Int, plan: Int,
+    actual: Double, plan: Int,
     color: Color = MaterialTheme.colorScheme.primary,
     track: Color = MaterialTheme.colorScheme.surfaceVariant
 ) {
@@ -218,8 +220,8 @@ internal fun Progress(
 private fun OrdersPreview() {
     MillShiftTheme {
         OrdersScreen(OrdersState.Ready(listOf(
-            ProductionOrderDto("100045", "Офсетная бумага", 80, 120, 94),
-            ProductionOrderDto("100046", "Офсетная бумага", 65, 85, 85)
+            ProductionOrderDto("100045", "Офсетная бумага", 80, 120, 94.0),
+            ProductionOrderDto("100046", "Офсетная бумага", 65, 85, 85.0)
         )), {}) {}
     }
 }
