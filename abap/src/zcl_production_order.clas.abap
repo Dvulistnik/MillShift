@@ -33,6 +33,23 @@ CLASS zcl_production_order DEFINITION
     TYPES ty_specifications TYPE HASHED TABLE OF ty_specification
       WITH UNIQUE KEY basis_weight.
 
+    TYPES ty_issues TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+
+    "! Checks batch measurements against the inclusive limits for the paper grade.
+    "! @parameter iv_basis_weight | Nominal basis weight in grams per square metre
+    "! @parameter iv_weight       | Measured basis weight in grams per square metre
+    "! @parameter iv_thickness    | Measured thickness in micrometres
+    "! @parameter iv_moisture     | Measured moisture in percent
+    "! @parameter rt_issues       | Issue codes, empty when all measurements pass
+    CLASS-METHODS validate_batch
+      IMPORTING
+        iv_basis_weight  TYPE i
+        iv_weight        TYPE ty_measurement
+        iv_thickness     TYPE ty_measurement
+        iv_moisture      TYPE ty_measurement
+      RETURNING
+        VALUE(rt_issues) TYPE ty_issues.
+
     "! Returns the quality limits for a paper grade.
     "! @parameter iv_basis_weight  | Nominal basis weight in grams per square metre
     "! @parameter rs_specification | Limits or an initial structure for an unknown grade
@@ -64,6 +81,24 @@ CLASS zcl_production_order DEFINITION
 ENDCLASS.
 
 CLASS zcl_production_order IMPLEMENTATION.
+  METHOD validate_batch.
+    DATA(ls_spec) = get_specification( iv_basis_weight ).
+    IF ls_spec-basis_weight IS INITIAL.
+      INSERT `UNKNOWN_GRADE` INTO TABLE rt_issues.
+      RETURN.
+    ENDIF.
+
+    IF iv_weight < ls_spec-weight_min OR iv_weight > ls_spec-weight_max.
+      INSERT `WEIGHT` INTO TABLE rt_issues.
+    ENDIF.
+    IF iv_thickness < ls_spec-thickness_min OR iv_thickness > ls_spec-thickness_max.
+      INSERT `THICKNESS` INTO TABLE rt_issues.
+    ENDIF.
+    IF iv_moisture < ls_spec-moisture_min OR iv_moisture > ls_spec-moisture_max.
+      INSERT `MOISTURE` INTO TABLE rt_issues.
+    ENDIF.
+  ENDMETHOD.
+
   METHOD get_specification.
     DATA(lt_specifications) = VALUE ty_specifications(
       ( basis_weight  = 65

@@ -7,7 +7,8 @@
   "scripts": {
     "transpile": "abap_transpile",
     "bundle": "esbuild bridge.mjs --bundle --platform=browser --format=iife --target=es2022 --outfile=build/millshift.js",
-    "build": "npm run transpile && npm run bundle"
+    "build": "npm run transpile && npm run bundle",
+    "test": "npm run build && node --test test/validate-batch.test.mjs"
   },
   "devDependencies": {
     "@abaplint/transpiler-cli": "^2.15.2",
