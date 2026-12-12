@@ -1,11 +1,14 @@
 package com.dvulist.millshift
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.dvulist.millshift.abap_runtime.AndroidAbapRuntime
 import com.dvulist.millshift.server.MillShiftServer
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.net.HttpURLConnection
@@ -20,8 +23,53 @@ class MillShiftServerTest {
         }
     }
 
+    @Test
+    fun serverShouldReturnProductionOrders() = runBlocking(Dispatchers.IO) {
+        val server = MillShiftServer(runtime)
+
+        try {
+            val port = server.start()
+            val url = URL("http://127.0.0.1:$port/orders")
+
+            val connection = url.openConnection() as HttpURLConnection
+
+            try {
+                connection.connectTimeout = 5_000
+                connection.readTimeout = 15_000
+
+                connection.responseCode shouldBe HttpURLConnection.HTTP_OK
+
+                val body = connection.inputStream
+                    .bufferedReader()
+                    .use { it.readText() }
+
+                val orders = JSONArray(body)
+
+                orders.length() shouldBe 3
+
+                val order = orders.getJSONObject(0)
+
+                order.getString("orderId") shouldBe "100045"
+                order.getString("productName") shouldBe "Офсетная бумага"
+                order.getInt("basisWeight") shouldBe 80
+                order.getInt("planned") shouldBe 120
+                order.getInt("produced") shouldBe 94
+            } finally {
+                connection.disconnect()
+            }
+        } finally {
+            server.stop()
+        }
+
+        Unit
+    }
+
+    private val runtime = AndroidAbapRuntime(
+        InstrumentationRegistry.getInstrumentation().targetContext
+    )
+
     private suspend fun verifyServerHealth() = withContext(Dispatchers.IO) {
-        val server = MillShiftServer()
+        val server = MillShiftServer(runtime)
 
         try {
             val port = server.start()
@@ -45,4 +93,6 @@ class MillShiftServerTest {
             server.stop()
         }
     }
+
+
 }
