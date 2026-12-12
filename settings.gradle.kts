@@ -22,6 +22,11 @@ dependencyResolutionManagement {
     }
 }
 
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+
 rootProject.name = "MillShift"
 include(":app")
- 
+include(":client")
+include(":server")
+include(":contract")
+include(":abap-runtime")

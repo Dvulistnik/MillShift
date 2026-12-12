@@ -39,6 +39,10 @@ android {
 }
 
 dependencies {
+    implementation(projects.abapRuntime)
+    implementation(projects.client)
+    implementation(projects.server)
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
