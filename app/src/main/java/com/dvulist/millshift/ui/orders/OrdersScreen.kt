@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -36,11 +37,11 @@ private enum class Filter(val title: String) {
 @Composable
 fun OrdersScreen(state: OrdersState, retry: () -> Unit, openOrder: (String) -> Unit) {
     Scaffold { padding ->
-        Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             when (state) {
                 OrdersState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 OrdersState.Failed -> Column(
-                    Modifier.align(Alignment.Center).padding(24.dp),
+                    Modifier.align(Alignment.Center).padding(padding).padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -48,14 +49,19 @@ fun OrdersScreen(state: OrdersState, retry: () -> Unit, openOrder: (String) -> U
                     Text("Проверьте, обновлён ли Android System WebView.")
                     Button(onClick = retry) { Text("Повторить") }
                 }
-                is OrdersState.Ready -> OrderList(state.orders, openOrder)
+                is OrdersState.Ready -> OrderList(state.orders, padding, openOrder)
             }
         }
     }
 }
 
 @Composable
-private fun OrderList(orders: List<ProductionOrderDto>, openOrder: (String) -> Unit) {
+private fun OrderList(
+    orders: List<ProductionOrderDto>,
+    insets: PaddingValues,
+    openOrder: (String) -> Unit
+) {
+    val direction = LocalLayoutDirection.current
     var filter by rememberSaveable { mutableStateOf(Filter.All) }
     val visible = orders.filter {
         when (filter) {
@@ -65,8 +71,16 @@ private fun OrderList(orders: List<ProductionOrderDto>, openOrder: (String) -> U
         }
     }
     LazyColumn(
-        modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+        modifier = Modifier
+            .widthIn(max = 680.dp)
+            .fillMaxSize()
+            .consumeWindowInsets(insets),
+        contentPadding = PaddingValues(
+            start = insets.calculateStartPadding(direction) + 18.dp,
+            top = insets.calculateTopPadding() + 16.dp,
+            end = insets.calculateEndPadding(direction) + 18.dp,
+            bottom = insets.calculateBottomPadding() + 16.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {

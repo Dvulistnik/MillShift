@@ -45,7 +45,11 @@ fun OrderDetailsScreen(order: ProductionOrderDto, onBack: () -> Unit) {
     val color = MaterialTheme.colorScheme.onBackground
     Scaffold { padding ->
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()),
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(padding)
+                .consumeWindowInsets(padding),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
