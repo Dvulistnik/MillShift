@@ -1,6 +1,14 @@
 package com.dvulist.millshift.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -29,8 +37,17 @@ fun MillShiftNavDisplay(
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
 
     NavDisplay(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         backStack = backStack,
         onBack = back,
+        transitionSpec = {
+            slideInHorizontally(tween(260)) { it } togetherWith
+                slideOutHorizontally(tween(260)) { -it / 4 }
+        },
+        popTransitionSpec = {
+            slideInHorizontally(tween(220)) { -it / 4 } togetherWith
+                slideOutHorizontally(tween(220)) { it }
+        },
         entryProvider = entryProvider {
             entry<Orders> {
                 OrdersScreen(state, retry) { id ->
